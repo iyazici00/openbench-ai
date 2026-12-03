@@ -311,6 +311,7 @@ v0.5.0: read-only check of word n-gram overlap between a dataset and a reference
 | `--ngram` |  | `13` |  |  |
 | `--threshold` |  | `0.5` |  |  |
 | `--min-words` |  | `8` |  |  |
+| `--fields` |  | `['prompt', 'expected_answer']` | `prompt`, `expected_answer` | Dataset fields to check for n-gram overlap (default: prompt expected_answer). |
 | `--output` |  |  |  |  |
 | `--format` |  |  | `json`, `markdown`, `csv` | Audit report format. Defaults to Markdown unless --output ends in .json or .csv. |
 
