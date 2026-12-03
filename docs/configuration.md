@@ -20,6 +20,11 @@ metrics:
   - keyword_coverage
   - semantic_similarity
 
+metric_options:
+  regex_match:
+    fullmatch: true
+    ignore_case: true
+
 normalization:
   strip_whitespace: true
   case_sensitive: false

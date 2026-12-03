@@ -272,6 +272,27 @@ def test_regex_match_fullmatch() -> None:
     assert metric.compute_item(record, "The answer is 42").score == 0.0
 
 
+def test_regex_match_ignore_case() -> None:
+    record = _make_record("ABC-123", answer_pattern=r"[A-Z]{3}-\d+")
+
+    default_metric = RegexMatchMetric()
+    default_result = default_metric.compute_item(record, "ticket abc-123 resolved")
+    assert default_result.score == 0.0
+    assert default_result.details["ignore_case"] is False
+    assert default_metric.config_summary()["ignore_case"] is False
+
+    ci_metric = RegexMatchMetric(ignore_case=True)
+    ci_result = ci_metric.compute_item(record, "ticket abc-123 resolved")
+    assert ci_result.score == 1.0
+    assert ci_result.details["ignore_case"] is True
+    assert ci_metric.config_summary()["ignore_case"] is True
+
+    via_registry = create_metric("regex_match", ignore_case=True)
+    assert isinstance(via_registry, RegexMatchMetric)
+    assert via_registry.ignore_case is True
+    assert via_registry.compute_item(record, "ticket abc-123 resolved").score == 1.0
+
+
 def test_regex_match_fallback_to_exact_match() -> None:
     metric = RegexMatchMetric()
     record = _make_record("Paris")
