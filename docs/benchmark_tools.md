@@ -42,8 +42,10 @@ other filenames or terminal output.
 - Text is normalised (case, punctuation, whitespace) and split into words. The check uses word
   n-grams, 13 by default (`--ngram`), the length common in contamination studies.
 - For each record it reports the share of the prompt's and reference answer's n-grams found in
-  the corpus, and the longest shared run of words. Records at or above `--threshold` (default
-  0.5) are flagged. Fields shorter than `--min-words` (default 8) are skipped and counted.
+  the corpus, and the longest shared run of words. Pass `--fields prompt` or
+  `--fields expected_answer` to check only one field (both are checked by default). Records at or
+  above `--threshold` (default 0.5) are flagged. Fields shorter than `--min-words` (default 8) are
+  skipped and counted.
 - The corpus can be one file or a directory of `.txt`, `.md`, `.json`, `.jsonl` and `.csv` files
   (for JSON files, every string value is read).
 

@@ -149,6 +149,38 @@ def test_cli_audit_contamination_formats(tmp_path, capsys):
         audit_contamination(DatasetLoader.load(ds), tmp_path / "missing")
 
 
+def test_cli_audit_contamination_fields(tmp_path, capsys):
+    ds = tmp_path / "ds.jsonl"
+    copied_answer = "Rayleigh scattering of sunlight by air molecules in the upper atmosphere"
+    row = {
+        "id": "ans_only",
+        "category": "sci",
+        "prompt": "Explain in detail how a heat pump moves thermal energy indoors during winter",
+        "expected_answer": copied_answer,
+    }
+    ds.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    corpus = tmp_path / "corpus.txt"
+    corpus.write_text("Textbook excerpt: " + copied_answer + ".", encoding="utf-8")
+
+    assert main(["audit-contamination", str(ds), "--corpus", str(corpus), "--ngram", "6", "--min-words", "4", "--fields", "prompt", "--format", "json"]) == 0
+    prompt_only = json.loads(capsys.readouterr().out)
+    assert prompt_only["parameters"]["fields"] == ["prompt"]
+    assert list(prompt_only["records"][0]["fields"]) == ["prompt"]
+    assert not prompt_only["records"][0]["flagged"]
+
+    assert main(["audit-contamination", str(ds), "--corpus", str(corpus), "--ngram", "6", "--min-words", "4", "--fields", "expected_answer", "--format", "json"]) == 0
+    answer_only = json.loads(capsys.readouterr().out)
+    assert answer_only["parameters"]["fields"] == ["expected_answer"]
+    assert list(answer_only["records"][0]["fields"]) == ["expected_answer"]
+    assert answer_only["records"][0]["flagged"]
+    assert answer_only["records"][0]["flagged_by"] == ["expected_answer"]
+
+    for fmt in ("markdown", "csv"):
+        assert main(["audit-contamination", str(ds), "--corpus", str(corpus), "--ngram", "6", "--min-words", "4", "--fields", "prompt", "--format", fmt]) == 0
+        out = capsys.readouterr().out
+        assert "ans_only" in out
+
+
 @pytest.mark.parametrize(
     ("filename", "format_args", "expected"),
     [

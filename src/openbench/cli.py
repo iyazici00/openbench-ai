@@ -637,6 +637,13 @@ def build_parser() -> argparse.ArgumentParser:
     cont_parser.add_argument("--ngram", type=int, default=13)
     cont_parser.add_argument("--threshold", type=float, default=0.5)
     cont_parser.add_argument("--min-words", type=int, default=8)
+    cont_parser.add_argument(
+        "--fields",
+        nargs="+",
+        choices=["prompt", "expected_answer"],
+        default=["prompt", "expected_answer"],
+        help="Dataset fields to check for n-gram overlap (default: prompt expected_answer).",
+    )
     cont_parser.add_argument("--output", type=str, default=None)
     cont_parser.add_argument(
         "--format", choices=["json", "markdown", "csv"], default=None,
@@ -2610,7 +2617,15 @@ def _handle_audit_contamination(args: argparse.Namespace) -> int:
     from openbench.contamination import audit_contamination, render_contamination
 
     dataset = DatasetLoader.load(args.dataset_path)
-    payload = audit_contamination(dataset, args.corpus, ngram=args.ngram, threshold=args.threshold, min_words=args.min_words)
+    fields = tuple(dict.fromkeys(args.fields))
+    payload = audit_contamination(
+        dataset,
+        args.corpus,
+        ngram=args.ngram,
+        threshold=args.threshold,
+        min_words=args.min_words,
+        fields=fields,
+    )
     output_format = args.format or _format_from_output_extension(
         args.output, ("markdown", "json", "csv"),
     )
