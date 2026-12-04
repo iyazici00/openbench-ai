@@ -629,7 +629,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     imp_parser.add_argument("input", type=str)
-    imp_parser.add_argument("--format", required=True, choices=["qa-jsonl", "qa-csv", "mcq-jsonl", "mcq-csv"], dest="import_format")
+    imp_parser.add_argument("--format", required=True, choices=["qa-jsonl", "qa-csv", "qa-json", "mcq-jsonl", "mcq-csv", "mcq-json"], dest="import_format")
     imp_parser.add_argument("--category", required=True, type=str)
     imp_parser.add_argument("--output", required=True, type=str)
     imp_parser.add_argument("--id-prefix", type=str, default=None)

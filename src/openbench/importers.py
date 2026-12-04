@@ -2,11 +2,13 @@
 
 Supported input formats (local files only; nothing is downloaded):
 
-* ``qa-jsonl`` / ``qa-csv``: question/answer pairs. Field names default to ``question`` and
-  ``answer`` and can be changed with ``question_field`` / ``answer_field``.
-* ``mcq-jsonl``: multiple choice. ``question``, ``choices`` (a list, or an object such as
-  ``{"A": ..., "B": ...}``) and ``answer`` (a letter, a 0-based index, or the text of the right
-  choice).
+* ``qa-jsonl`` / ``qa-csv`` / ``qa-json``: question/answer pairs. Field names default to
+  ``question`` and ``answer`` and can be changed with ``question_field`` / ``answer_field``.
+* ``mcq-jsonl`` / ``mcq-json``: multiple choice. ``question``, ``choices`` (a list, or an object
+  such as ``{"A": ..., "B": ...}``) and ``answer`` (a letter, a 0-based index, or the text of the
+  right choice).
+* ``qa-json`` / ``mcq-json`` read a single JSON file containing either a JSON array of row objects
+  or an object with a ``data`` list.
 * ``mcq-csv``: multiple choice in the common column layout ``question, A, B, C, D, answer``
   (extra lettered columns are used too; a header row is required).
 
@@ -31,7 +33,7 @@ from typing import Any
 
 from openbench.exceptions import ConfigurationError
 
-FORMATS = ("qa-jsonl", "qa-csv", "mcq-jsonl", "mcq-csv")
+FORMATS = ("qa-jsonl", "qa-csv", "qa-json", "mcq-jsonl", "mcq-csv", "mcq-json")
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 MCQ_INSTRUCTION = "Answer with the letter of the correct option only."
 _ID_SAFE = re.compile(r"[^A-Za-z0-9_.\-:]+")
@@ -58,6 +60,20 @@ def _read_rows(path: Path, fmt: str) -> list[tuple[int, Any]]:
             except json.JSONDecodeError as exc:
                 rows.append((i, exc))
         return rows
+    if fmt.endswith("-json"):
+        try:
+            parsed = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise ConfigurationError(f"Invalid JSON in {path}: {exc}") from exc
+        if isinstance(parsed, dict) and isinstance(parsed.get("data"), list):
+            items = parsed["data"]
+        elif isinstance(parsed, list):
+            items = parsed
+        else:
+            raise ConfigurationError(
+                f"{path} must contain a JSON array or an object with a 'data' list"
+            )
+        return [(i, item) for i, item in enumerate(items)]
     reader = csv.DictReader(io.StringIO(text))
     if reader.fieldnames is None:
         raise ConfigurationError(f"{path} has no header row")

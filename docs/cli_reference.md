@@ -291,7 +291,7 @@ v0.5.0: convert a local benchmark file (QA or multiple choice) into an OpenBench
 | Argument | Required | Default | Choices | Help |
 | :--- | :---: | :--- | :--- | :--- |
 | `input` | yes |  |  |  |
-| `--format` | yes |  | `qa-jsonl`, `qa-csv`, `mcq-jsonl`, `mcq-csv` |  |
+| `--format` | yes |  | `qa-jsonl`, `qa-csv`, `qa-json`, `mcq-jsonl`, `mcq-csv`, `mcq-json` |  |
 | `--category` | yes |  |  |  |
 | `--output` | yes |  |  |  |
 | `--id-prefix` |  |  |  |  |

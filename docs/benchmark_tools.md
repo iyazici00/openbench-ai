@@ -10,6 +10,7 @@ Converts a local file into an OpenBench JSONL dataset. Nothing is downloaded.
 | `--format` | Input |
 | --- | --- |
 | `qa-jsonl`, `qa-csv` | Question/answer pairs. Field names default to `question` and `answer`; change them with `--question-field` and `--answer-field`. |
+| `qa-json`, `mcq-json` | A single JSON file containing a JSON array of row objects (or an object with a `data` list), using the same fields as `qa-jsonl` / `mcq-jsonl`. |
 | `mcq-jsonl` | Multiple choice: `question`, `choices` (a list, or an object such as `{"A": ..., "B": ...}`), `answer` (a letter, a 0-based index, or the text of the right choice). |
 | `mcq-csv` | Multiple choice in the common `question, A, B, C, D, answer` column layout (more lettered columns are fine). |
 

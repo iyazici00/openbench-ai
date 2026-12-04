@@ -73,6 +73,55 @@ def test_import_mcq_jsonl_answer_forms_and_qa(tmp_path):
     assert len(DatasetLoader.load(out)) == 1
 
 
+def test_import_json_array_and_data_wrapper(tmp_path, capsys):
+    from openbench.exceptions import ConfigurationError
+
+    qa_path = tmp_path / "qa.json"
+    qa_path.write_text(
+        json.dumps([
+            {"id": "q1", "question": "Capital of Japan?", "answer": "Tokyo"},
+            {"id": "q2", "question": "", "answer": "Missing question"},
+            "not-an-object",
+            {"id": "q4", "question": "2 + 2?", "answer": 4},
+        ]),
+        encoding="utf-8",
+    )
+    qa_out = tmp_path / "qa_out.jsonl"
+    assert main(["import-dataset", str(qa_path), "--format", "qa-json", "--category", "geo", "--output", str(qa_out)]) == 0
+    err = capsys.readouterr().err
+    assert "skipped 2" in err and "line 1" in err and "line 2" in err
+    qa_ds = DatasetLoader.load(qa_out)
+    assert [r.id for r in qa_ds.records] == ["geo_q1", "geo_q4"]
+    assert [r.expected_answer for r in qa_ds.records] == ["Tokyo", "4"]
+
+    mcq_path = tmp_path / "mcq.json"
+    mcq_path.write_text(
+        json.dumps({
+            "data": [
+                {"question": "Pick two", "choices": ["one", "two"], "answer": 1},
+                {"question": "Bad answer", "choices": ["x", "y"], "answer": 9},
+            ]
+        }),
+        encoding="utf-8",
+    )
+    mcq_out = tmp_path / "mcq_out.jsonl"
+    assert main(["import-dataset", str(mcq_path), "--format", "mcq-json", "--category", "mc", "--output", str(mcq_out)]) == 0
+    err = capsys.readouterr().err
+    assert "skipped 1" in err and "line 1" in err
+    mcq_ds = DatasetLoader.load(mcq_out)
+    assert [r.expected_answer for r in mcq_ds.records] == ["B"]
+
+    bad_shape = tmp_path / "bad.json"
+    bad_shape.write_text(json.dumps({"items": []}), encoding="utf-8")
+    with pytest.raises(ConfigurationError, match="JSON array"):
+        import_benchmark(bad_shape, "qa-json", category="geo")
+
+    bad_json = tmp_path / "broken.json"
+    bad_json.write_text("{not json", encoding="utf-8")
+    with pytest.raises(ConfigurationError, match="Invalid JSON"):
+        import_benchmark(bad_json, "qa-json", category="geo")
+
+
 # ---------------------------------------------------------------------------------------------
 # Semantic near-duplicates (#21)
 # ---------------------------------------------------------------------------------------------
