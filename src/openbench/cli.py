@@ -740,6 +740,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=_examples(
             "openbench doctor",
             "openbench doctor --api-key-env MY_PROVIDER_KEY",
+            "openbench doctor --format json",
         ),
     )
     doctor_parser.add_argument(
@@ -749,6 +750,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="v0.6.0: environment variable that should hold the provider API key "
         "(default: OPENAI_API_KEY). Only its presence is reported, never its value. "
         "A missing key fails the check only when this option is given.",
+    )
+    doctor_parser.add_argument(
+        "--format",
+        choices=["text", "json"],
+        default="text",
+        help="v0.6.0: output format (default: text).",
     )
 
     # 12. cache (v0.3.0 new: clear, stats)
@@ -2404,7 +2411,7 @@ def _module_available(module: str) -> bool:
 
 
 def _handle_doctor(args: argparse.Namespace) -> int:
-    """Check the local environment offline and print a fix for every failed check (#208)."""
+    """Check the local environment offline and print a fix for every failed check (#208, #216)."""
     api_key_env = getattr(args, "api_key_env", None)
     key_required = api_key_env is not None
     if api_key_env is None:
@@ -2419,45 +2426,95 @@ def _handle_doctor(args: argparse.Namespace) -> int:
     python_ok = (version[0], version[1]) >= _MIN_PYTHON_VERSION
     key_set = bool(os.environ.get(api_key_env))
 
-    print("OpenBench doctor — offline environment checks (no network calls)")
-    print()
-
-    if python_ok:
-        print(f"[ok] Python {python_version}: supported (requires >= 3.10)")
-    else:
-        print(f"[fail] Python {python_version}: too old (requires >= 3.10)")
-        print("       fix: install Python 3.10 or newer and recreate the virtual environment.")
+    checks: list[dict[str, str | None]] = [
+        {
+            "name": "python",
+            "status": "ok" if python_ok else "fail",
+            "detail": (
+                f"Python {python_version}: supported (requires >= 3.10)"
+                if python_ok
+                else f"Python {python_version}: too old (requires >= 3.10)"
+            ),
+            "fix": (
+                None
+                if python_ok
+                else "install Python 3.10 or newer and recreate the virtual environment."
+            ),
+        }
+    ]
 
     for extra, modules, purpose in _DOCTOR_EXTRAS:
         missing = [module for module in modules if not _module_available(module)]
         if missing:
-            print(
-                f"[info] Optional extra '{extra}': missing {', '.join(missing)} ({purpose})"
+            checks.append(
+                {
+                    "name": f"extra:{extra}",
+                    "status": "info",
+                    "detail": f"Optional extra '{extra}': missing {', '.join(missing)} ({purpose})",
+                    "fix": f'python -m pip install "openbench-ai[{extra}]"',
+                }
             )
-            print(f'       fix: python -m pip install "openbench-ai[{extra}]"')
         else:
-            print(f"[ok] Optional extra '{extra}': installed ({purpose})")
+            checks.append(
+                {
+                    "name": f"extra:{extra}",
+                    "status": "ok",
+                    "detail": f"Optional extra '{extra}': installed ({purpose})",
+                    "fix": None,
+                }
+            )
 
     if key_set:
-        print(f"[ok] API key variable {api_key_env}: set")
+        checks.append(
+            {
+                "name": "api_key",
+                "status": "ok",
+                "detail": f"API key variable {api_key_env}: set",
+                "fix": None,
+            }
+        )
     elif key_required:
-        print(f"[fail] API key variable {api_key_env}: not set")
-        print(
-            f"       fix: export {api_key_env}=... (or set it in your shell or CI), "
-            "or pass --api-key-env NAME for another variable."
+        checks.append(
+            {
+                "name": "api_key",
+                "status": "fail",
+                "detail": f"API key variable {api_key_env}: not set",
+                "fix": (
+                    f"export {api_key_env}=... (or set it in your shell or CI), "
+                    "or pass --api-key-env NAME for another variable."
+                ),
+            }
         )
     else:
         # Only reached for the default variable name, so the text is fixed.
-        print("[info] API key variable OPENAI_API_KEY: not set (only needed for hosted providers)")
-        print(
-            "       fix: export OPENAI_API_KEY=... for a hosted provider, "
-            "or pass --api-key-env NAME to check another variable."
+        checks.append(
+            {
+                "name": "api_key",
+                "status": "info",
+                "detail": "API key variable OPENAI_API_KEY: not set (only needed for hosted providers)",
+                "fix": (
+                    "export OPENAI_API_KEY=... for a hosted provider, "
+                    "or pass --api-key-env NAME to check another variable."
+                ),
+            }
         )
 
-    print()
-    print("Provider connectivity is not checked offline. To test one, run:")
-    print("  openbench providers check PROVIDER --model MODEL")
-    return 0 if python_ok and (key_set or not key_required) else 1
+    all_ok = all(check["status"] != "fail" for check in checks)
+
+    if getattr(args, "format", "text") == "json":
+        print(json.dumps({"checks": checks, "ok": all_ok}, indent=2))
+    else:
+        print("OpenBench doctor — offline environment checks (no network calls)")
+        print()
+        for check in checks:
+            print(f"[{check['status']}] {check['detail']}")
+            if check["fix"] is not None:
+                print(f"       fix: {check['fix']}")
+        print()
+        print("Provider connectivity is not checked offline. To test one, run:")
+        print("  openbench providers check PROVIDER --model MODEL")
+
+    return 0 if all_ok else 1
 
 
 def _positive_int(value: str) -> int:

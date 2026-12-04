@@ -29,9 +29,10 @@ extra is information, not a failure. Local providers such as `ollama` and `mock`
 by default a missing `OPENAI_API_KEY` is reported as information too. When you name a variable
 with `--api-key-env` (for example `openbench doctor --api-key-env MY_PROVIDER_KEY`), a missing key
 fails the check. The command exits 1 when the Python version is too old or a key named with
-`--api-key-env` is not set, and 0 otherwise; missing extras do not change the exit code. For a real connectivity
-test, run `openbench providers check ollama --model llama3.2` (or your provider and model); that
-online step is never run by `doctor`.
+`--api-key-env` is not set, and 0 otherwise; missing extras do not change the exit code. Pass
+`--format json` (for example `openbench doctor --format json`) for machine-readable output in
+scripts and CI. For a real connectivity test, run `openbench providers check ollama --model llama3.2`
+(or your provider and model); that online step is never run by `doctor`.
 
 ## Ollama is not running
 
